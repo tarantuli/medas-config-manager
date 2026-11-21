@@ -67,8 +67,7 @@ class ConfigManagerTest extends TestCase
             self::assertEquals('127.0.0.1', $cachedConfig->getValue('db.dsn'));
             self::assertEquals('string', $cachedConfig->getValue('path.to.string-variable'));
         }
-
-        finally{
+        finally {
             $cacheManager->register($previousCache);
         }
     }
