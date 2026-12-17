@@ -20,9 +20,10 @@ use Medas\Core\Attributes\Service;
  * - `Some\Enum::Case` becomes that enum case, and `Some\Class::CONSTANT` the value of that constant.
  * - The name of any other constant, such as `PHP_INT_MAX`, becomes its value. That includes `true`, `false` and `null`.
  *
+ * It does the same for every value in an array, but not for the keys.
+ *
  * @assumes No value is the name of a constant by accident. This also goes for environment variables, so a password
  *          `E_ALL` would become a number.
- * @notFor Arrays. Those are returned as they are, without looking at the values in them.
  * @see EnvValueReplacer
  */
 #[Service]
@@ -41,6 +42,10 @@ readonly class ValueProcessor
      */
     public function process(mixed $value, array $env): mixed
     {
+        if (is_array($value)) {
+            return array_map(fn(mixed $item): mixed => $this->process($item, $env), $value);
+        }
+
         if (is_string($value)) {
             $value = $this->envValueReplacer->process($value, $env);
         }

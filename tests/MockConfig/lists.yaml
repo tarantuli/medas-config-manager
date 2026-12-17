@@ -1,0 +1,6 @@
+lists:
+  values:
+    - $env(DB_DSN)
+    - PHP_INT_MAX
+    - name: plain
+      dsn: $env(DB_DSN)

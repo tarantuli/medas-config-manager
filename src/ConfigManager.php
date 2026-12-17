@@ -129,9 +129,8 @@ class ConfigManager implements IntConfigManager
     /**
      * Reads every `.yaml` file in a directory and its subdirectories, unless the configuration is cached.
      *
-     * Values are merged with those that were read before, and replace them when they have the same path. Lists are
-     * merged by position: a list with one item only replaces the first item of an earlier one, and an empty list counts
-     * as no value at all.
+     * Values are merged with those that were read before, and replace them when they have the same path. A list is one
+     * value, so it replaces an earlier list completely, also when it's shorter or empty.
      *
      * @throws \InvalidArgumentException When the directory doesn't exist.
      */
@@ -167,7 +166,7 @@ class ConfigManager implements IntConfigManager
 
     /**
      * Returns the value, processed by `ValueProcessor`. A path that isn't complete gives an array with everything below
-     * it. Nothing in that array is processed, and neither are the items of a list.
+     * it, which is processed too.
      *
      * @throws \Medas\ServiceManager\Exceptions\IndexNotFoundInDataTree When there's no value.
      * @throws Exceptions\EnvVariableNotFound When an environment variable inside a longer text isn't set.

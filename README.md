@@ -8,9 +8,9 @@ Loads and merges hierarchical configuration from YAML files and `.env` files, th
 
 Key behaviours:
 
-- **YAML directories** — `addDirectory()` recursively finds all `.yaml` files in a directory and deep-merges them into a shared `DataTree`. Multiple directories can be added; later values overwrite earlier ones on the same path. Lists are merged by position, so a shorter list only replaces the first items of a longer one, and an empty list changes nothing.
+- **YAML directories** — `addDirectory()` recursively finds all `.yaml` files in a directory and deep-merges them into a shared `DataTree`. Multiple directories can be added; later values overwrite earlier ones on the same path. A list is one value: it replaces an earlier list on the same path, also when it's shorter or empty.
 - **`.env` files** — `readEnv()` loads a `.env` file via `vlucas/phpdotenv` and populates `$_ENV`.
-- **Environment variable interpolation** — values retrieved via `getValue()` are post-processed: `$env(KEY)` is replaced with the environment variable `KEY`; `$envJson(KEY)` decodes the variable as JSON; inline `$env(KEY)` tokens within a larger string are replaced in place. This isn't done for values inside a list.
+- **Environment variable interpolation** — values retrieved via `getValue()` are post-processed: `$env(KEY)` is replaced with the environment variable `KEY`; `$envJson(KEY)` decodes the variable as JSON; inline `$env(KEY)` tokens within a larger string are replaced in place. This also works inside lists.
 - **Enum and constant resolution** — string values matching `ClassName::CaseName` are resolved to enum cases or class constants; values matching a defined constant name are resolved to the constant value. This also goes for values that come from an environment variable.
 - **Caching** — the parsed `DataTree` and environment snapshot are stored in the framework cache on the first load so later requests skip the filesystem and YAML parsing overhead.
 

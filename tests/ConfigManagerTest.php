@@ -38,6 +38,14 @@ class ConfigManagerTest extends TestCase
         self::assertEquals('127.0.0.1', $config->getValue('db.dsn'));
     }
 
+    public function testProcessesTheValuesInAList(): void
+    {
+        self::assertSame(
+            ['127.0.0.1', PHP_INT_MAX, ['name' => 'plain', 'dsn' => '127.0.0.1']],
+            $this->getConfig()->getValue('lists.values')
+        );
+    }
+
     private function getConfig(): ConfigManager
     {
         return service(ConfigManager::class);
