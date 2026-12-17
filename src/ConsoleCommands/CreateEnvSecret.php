@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Medas\ConfigManager\ConsoleCommands;
 
-use Medas\ConfigManager\Exceptions\{InvalidSecretName, SecretAlreadyExistsInEnvFile};
+use Medas\ConfigManager\Exceptions\{InvalidSecretLength, InvalidSecretName, SecretAlreadyExistsInEnvFile};
 use Medas\Console\Commands\{
     Argument,
     BaseConsoleCommand,
@@ -55,8 +55,8 @@ readonly class CreateEnvSecret extends BaseConsoleCommand
     public function options(): array
     {
         return [
-            Option::valueRequired('file', 'f'),
-            Option::valueRequired('length', 'l'),
+            Option::valueRequired('file', 'f', 'The file to write to, .env by default'),
+            Option::valueRequired('length', 'l', 'The number of characters, 32 by default'),
         ];
     }
 
@@ -70,11 +70,16 @@ readonly class CreateEnvSecret extends BaseConsoleCommand
     public function process(CommandInput $input): void
     {
         $file = $input->getOption('file') ?? '.env';
-        $length = (int) ($input->getOption('length') ?? 32);
+        $length = $input->getOption('length') ?? '32';
         $name = $input->getArgument('name');
 
         if (!preg_match('/^[a-zA-Z0-9_]+$/', $name)) {
             throw new InvalidSecretName($name);
+        }
+
+        // Anything else would be cast to 0, and give an empty secret
+        if (!ctype_digit($length) || (int) $length === 0) {
+            throw new InvalidSecretLength($length);
         }
 
         if (!file_exists($file) && !touch($file)) {
@@ -93,7 +98,7 @@ readonly class CreateEnvSecret extends BaseConsoleCommand
 
         $content = rtrim($content)
             . "\n$name="
-            . $this->codeGenerator->generate($length, CodeGenerator\CharacterSet::AlphaNumeric)
+            . $this->codeGenerator->generate((int) $length, CodeGenerator\CharacterSet::AlphaNumeric)
             . "\n";
 
         $writtenBytes = file_put_contents($file, $content);
