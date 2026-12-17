@@ -14,9 +14,22 @@ namespace Medas\ConfigManager;
 
 use Medas\Core\Attributes\Service;
 
+/**
+ * Replaces environment variables in a text from the configuration.
+ *
+ * - `$env(NAME)` as the whole text gives the variable, or `null` when it isn't set.
+ * - `$envJson(NAME)` as the whole text gives what's in the JSON in the variable, or `null` when it isn't set. A JSON
+ *   object becomes a `stdClass`.
+ * - `$env(NAME)` in a longer text is replaced in place. Then the variable has to be set.
+ */
 #[Service]
 readonly class EnvValueReplacer
 {
+    /**
+     * @param array<string, string> $env The environment variables by name
+     * @throws Exceptions\EnvVariableNotFound When a variable inside a longer text isn't set.
+     * @throws \UnexpectedValueException When a variable for `$envJson()` doesn't have valid JSON.
+     */
     public function process(string $value, array $env): mixed
     {
         if (preg_match('/^\$env\((\w+)\)$/', $value, $match)) {

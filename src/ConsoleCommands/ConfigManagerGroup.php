@@ -15,6 +15,9 @@ namespace Medas\ConfigManager\ConsoleCommands;
 use Medas\Console\Commands\{BaseConsoleCommandGroup, ConsoleCommandGroup};
 use Medas\Core\Attributes\Service;
 
+/**
+ * The `config-manager` group of console commands.
+ */
 #[Service]
 readonly class ConfigManagerGroup extends BaseConsoleCommandGroup
 {

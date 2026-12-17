@@ -14,15 +14,31 @@ namespace Medas\ConfigManager;
 
 use Medas\Core\Attributes\Service;
 
+/**
+ * Turns a text from the configuration into the value it stands for. First it replaces environment variables, and then:
+ *
+ * - `Some\Enum::Case` becomes that enum case, and `Some\Class::CONSTANT` the value of that constant.
+ * - The name of any other constant, such as `PHP_INT_MAX`, becomes its value. That includes `true`, `false` and `null`.
+ *
+ * @assumes No value is the name of a constant by accident. This also goes for environment variables, so a password
+ *          `E_ALL` would become a number.
+ * @notFor Arrays. Those are returned as they are, without looking at the values in them.
+ * @see EnvValueReplacer
+ */
 #[Service]
 readonly class ValueProcessor
 {
     public function __construct(
+        /** Replaces the environment variables. */
         private EnvValueReplacer $envValueReplacer,
     )
     {
     }
 
+    /**
+     * @param array<string, string> $env The environment variables by name
+     * @throws \Error When a text names an enum that exists, but not one of its cases.
+     */
     public function process(mixed $value, array $env): mixed
     {
         if (is_string($value)) {

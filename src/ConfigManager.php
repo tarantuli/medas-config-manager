@@ -21,6 +21,19 @@ use Medas\Core\{
 use Medas\ServiceManager\{DataTree\DataTree, Mapping\FileFinder};
 use Symfony\Component\Yaml\Yaml;
 
+/**
+ * The default `ConfigManager`. It reads `.yaml` files, and environment variables from a `.env` file, and puts the two
+ * together: `$env(NAME)` in a value stands for that variable.
+ *
+ * Everything is cached at the end of the first process that reads it. After that, `readEnv()` and `addDirectory()` do
+ * nothing, and no file is read anymore.
+ *
+ * @assumes `readEnv()` and `addDirectory()` are called before anything asks for a value.
+ * @cache All values, and all environment variables including secrets, are in the `'default'` cache until it's cleared.
+ *        So a change in a `.yaml` or `.env` file has no effect before that.
+ * @sideEffect Adds the variables to `$_ENV`, where `#[EnvValue]` finds them. Variables that exist already are kept.
+ * @see ValueProcessor
+ */
 #[Service]
 class ConfigManager implements IntConfigManager
 {
@@ -32,7 +45,10 @@ class ConfigManager implements IntConfigManager
     private readonly FileFinder $fileFinder;
 
     public function __construct(
+        /** Replaces environment variables, enum cases and constants in a value. */
         private readonly ValueProcessor $valueProcessor,
+
+        /** Finds the `.yaml` files. */
         FileFinder                      $fileFinder = new FileFinder()
     )
     {
@@ -83,6 +99,13 @@ class ConfigManager implements IntConfigManager
         }
     }
 
+    /**
+     * Reads environment variables from a file, unless the configuration is cached.
+     *
+     * @param string      $filePath The directory the file is in
+     * @param string|null $name     The name of the file, `.env` by default
+     * @throws \InvalidArgumentException When the file doesn't exist or isn't valid.
+     */
     public function readEnv(string $filePath, string|null $name = null): self
     {
         if ($this->valuesWereAlreadyCached) {
@@ -103,6 +126,15 @@ class ConfigManager implements IntConfigManager
         return $this;
     }
 
+    /**
+     * Reads every `.yaml` file in a directory and its subdirectories, unless the configuration is cached.
+     *
+     * Values are merged with those that were read before, and replace them when they have the same path. Lists are
+     * merged by position: a list with one item only replaces the first item of an earlier one, and an empty list counts
+     * as no value at all.
+     *
+     * @throws \InvalidArgumentException When the directory doesn't exist.
+     */
     public function addDirectory(string $directory): self
     {
         if ($this->valuesWereAlreadyCached) {
@@ -127,11 +159,19 @@ class ConfigManager implements IntConfigManager
         }
     }
 
+    /** Whether there's a value. It may still turn out to be `null`, when it's an environment variable that isn't set. */
     public function hasValue(string $path): bool
     {
         return $this->values->has($path);
     }
 
+    /**
+     * Returns the value, processed by `ValueProcessor`. A path that isn't complete gives an array with everything below
+     * it. Nothing in that array is processed, and neither are the items of a list.
+     *
+     * @throws \Medas\ServiceManager\Exceptions\IndexNotFoundInDataTree When there's no value.
+     * @throws Exceptions\EnvVariableNotFound When an environment variable inside a longer text isn't set.
+     */
     public function getValue(string $path): mixed
     {
         $value = $this->values->get($path);
@@ -139,6 +179,9 @@ class ConfigManager implements IntConfigManager
         return $this->valueProcessor->process($value, $this->env);
     }
 
+    /**
+     * @sideEffect When the configuration isn't cached yet, this value ends up in the cache too.
+     */
     public function setValue(string $path, mixed $value): void
     {
         $this->values->set($path, $value);

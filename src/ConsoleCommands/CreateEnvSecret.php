@@ -27,11 +27,22 @@ use Medas\Core\{
     Exceptions\FailedToWriteContent
 };
 
+/**
+ * Console command `config-manager:create-env-secret`: adds a random secret of letters and digits to a `.env` file. It
+ * creates the file if it doesn't exist, and never replaces a secret.
+ *
+ * @sideEffect Writes to the file. The secret isn't printed.
+ * @notFor Making the secret available to the application right away. If the configuration is cached, clear the caches
+ *         first.
+ */
 #[Service]
 readonly class CreateEnvSecret extends BaseConsoleCommand
 {
     public function __construct(
+        /** Generates the secret. */
         private CodeGenerator      $codeGenerator,
+
+        /** The `config-manager` group this command is listed under. */
         private ConfigManagerGroup $group,
     )
     {
